@@ -47,7 +47,7 @@ Donde $A_{ij}$ es el peso de la arista (correlación $\rho_{ij}$), $k_i$ es el g
 
 ## Resultados y Visualizaciones
 
-### 1. Clústeres de Mercado (Louvain, $\rho \ge 0.55$)
+### 1. Clústeres de Mercado (Louvain, $\rho \ge 0.6$)
 El algoritmo agrupa con alta pureza económica las empresas del índice en **14 clústeres sectoriales coherentes**:
 
 ![Clústeres Louvain](assets/louvain_clusters.png)
@@ -119,7 +119,7 @@ Representación de la topología subyacente del mercado eliminando bucles y aris
 
 ---
 
-### 3. Red de Correlación General ($\rho \ge 0.50$)
+### 3. Red de Correlación General ($\rho \ge 0.6$)
 Grafo de fuerza elástica (Fruchterman-Reingold) con 415 nodos y 5.442 aristas significativas:
 
 ![Red de Correlación](assets/network_graph_threshold_050.png)
