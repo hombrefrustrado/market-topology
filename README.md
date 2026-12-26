@@ -3,188 +3,192 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![NetworkX](https://img.shields.io/badge/NetworkX-3.0%2B-orange.svg)](https://networkx.org/)
 [![Pandas](https://img.shields.io/badge/Pandas-2.0%2B-150458.svg)](https://pandas.pydata.org/)
+[![Español](https://img.shields.io/badge/Leer%20en-Espa%C3%B1ol-red.svg)](README.es.md)
 
-> **Modelado de Topología de Mercado y Detección No Supervisada de Comunidades Financieras en el S&P 500 mediante Teoría de Grafos y Algoritmo de Louvain.**
+> **Market Topology Modeling and Unsupervised Financial Community Detection in the S&P 500 via Graph Theory and the Louvain Algorithm.**
 
----
-
-## Descripción del Proyecto
-
-En finanzas cuantitativas y gestión de carteras, el cálculo ingenuo de correlaciones sobre precios brutos suele generar **correlaciones espurias** inducidas por tendencias macroeconómicas o inflación. Asimismo, trabajar con matrices de correlación completas de gran tamaño (~$500 \times 500$) introduce una gran cantidad de ruido estadístico que dificulta la identificación de la estructura real del mercado.
-
-Este proyecto implementa una metodología rigurosa basada en **Econofísica y Teoría de Redes Complejas**:
-1. **Extracción y limpieza de datos**: Descarga automatizada de los componentes del índice S&P 500 vía `yfinance` y Wikipedia.
-2. **Transformación estacionaria**: Cálculo de retornos logarítmicos diarios $r_t = \ln(P_t / P_{t-1})$.
-3. **Filtrado de ruido de red**: Construcción de grafos umbralizados y extracción del **Árbol de Expansión Mínima (MST)** usando distancias ultramétricas.
-4. **Detección de Comunidades (Louvain)**: Agrupamiento no supervisado para recuperar la arquitectura sectorial del mercado sin conocimiento previo de las etiquetas.
+*Read this in other languages: **English** | [Español](README.es.md)*
 
 ---
 
-## Metodología Matemática y Financiera
+## Project Overview
 
-### 1. Retornos Logarítmicos Diarios
-Para garantizar la estacionariedad de las series temporales y eliminar correlaciones espurias de nivel de precio:
+In quantitative finance and portfolio management, naively computing correlations on raw asset prices often leads to **spurious correlations** driven by macroeconomic trends or inflation. Moreover, working with large, dense correlation matrices (~$500 \times 500$) introduces substantial statistical noise, obscuring the underlying structure of the market.
+
+This project implements a rigorous pipeline grounded in **Econophysics and Complex Network Theory**:
+1. **Data Extraction & Cleaning**: Automated retrieval of S&P 500 constituents and historical prices via `yfinance` and Wikipedia.
+2. **Stationarity Transformation**: Computation of daily logarithmic returns $r_t = \ln(P_t / P_{t-1})$.
+3. **Network Noise Filtering**: Construction of thresholded correlation graphs and extraction of the **Minimum Spanning Tree (MST)** using ultrametric distances.
+4. **Community Detection (Louvain)**: Unsupervised clustering to recover the market's sectoral architecture without prior knowledge of sector labels.
+
+---
+
+## Mathematical & Financial Methodology
+
+### 1. Daily Logarithmic Returns
+To ensure time-series stationarity and eliminate spurious price-level correlations:
 $$r_{i,t} = \ln\left(\frac{P_{i,t}}{P_{i,t-1}}\right)$$
 
-### 2. Matriz de Correlación de Pearson
+### 2. Pearson Correlation Matrix
 $$\rho_{ij} = \frac{\text{Cov}(r_i, r_j)}{\sigma_i \sigma_j}, \quad \rho_{ij} \in [-1, 1]$$
 
-### 3. Métrica de Distancia Ultramétrica (Espacio Métrico de Mantegna)
-Para transformar coeficientes de correlación en distancias euclidianas válidas que satisfagan la desigualdad triangular:
+### 3. Ultrametric Distance Metric (Mantegna's Metric Space)
+To transform correlation coefficients into valid Euclidean distances satisfying the triangle inequality:
 $$d_{ij} = \sqrt{2(1 - \rho_{ij})}, \quad d_{ij} \in [0, 2]$$
-* Si $\rho_{ij} = 1 \implies d_{ij} = 0$ (máxima cercanía / activos idénticos).
-* Si $\rho_{ij} = -1 \implies d_{ij} = 2$ (máxima distancia).
+* If $\rho_{ij} = 1 \implies d_{ij} = 0$ (maximum proximity / identical assets).
+* If $\rho_{ij} = -1 \implies d_{ij} = 2$ (maximum distance).
 
-### 4. Árbol de Expansión Mínima (Minimum Spanning Tree - MST)
-Se aplica el algoritmo de Kruskal/Prim sobre el grafo ponderado por distancia para extraer el subgrafo conexo acíclico de menor peso total. Este árbol representa la "columna vertebral" del mercado y permite identificar nodos con alta centralidad de intermediación (*hubs* de riesgo sistémico).
+### 4. Minimum Spanning Tree (MST)
+Kruskal's/Prim's algorithm is applied to the distance-weighted graph to extract the connected acyclic subgraph with the lowest total edge weight. This tree represents the "backbone" of the market and helps identify nodes with high betweenness centrality (systemic risk *hubs*).
 
-### 5. Detección de Comunidades (Algoritmo de Louvain)
-Se optimiza la función de modularidad $Q$ mediante un enfoque heurístico bi-fase:
+### 5. Community Detection (Louvain Algorithm)
+The modularity function $Q$ is optimized through a two-phase heuristic approach:
 $$Q = \frac{1}{2m} \sum_{i,j} \left[ A_{ij} - \frac{k_i k_j}{2m} \right] \delta(c_i, c_j)$$
-Donde $A_{ij}$ es el peso de la arista (correlación $\rho_{ij}$), $k_i$ es el grado ponderado del nodo, y $\delta(c_i, c_j) = 1$ si los nodos $i$ y $j$ pertenecen a la misma comunidad.
+Where $A_{ij}$ is the edge weight (correlation $\rho_{ij}$), $k_i$ is the weighted degree of node $i$, and $\delta(c_i, c_j) = 1$ if nodes $i$ and $j$ belong to the same community.
 
 ---
 
-## Resultados y Visualizaciones
+## Results & Visualizations
 
-### 1. Clústeres de Mercado (Louvain, $\rho \ge 0.6$)
-El algoritmo agrupa con alta pureza económica las empresas del índice en **14 clústeres sectoriales coherentes**:
+### 1. Market Clusters (Louvain, $\rho \ge 0.6$)
+The algorithm groups index constituents with high economic purity into **14 coherent sectoral clusters**:
 
-![Clústeres Louvain](assets/louvain_clusters.png)
+![Louvain Clusters](assets/louvain_clusters.png)
 
-#### Desglose y Análisis Sectorial de los 14 Clústeres:
+#### Sectoral Breakdown & Analysis of the 14 Clusters:
 
-* **Clúster 0 (68 empresas) — Industria Pesada, Manufactura, Construcción y Cíclicas**:
-  * *Empresas representativas*: `CAT` (Caterpillar), `DE` (Deere), `HON` (Honeywell), `ITW` (Illinois Tool Works), `DOV` (Dover), `ETN` (Eaton), `EMR` (Emerson Electric), `LEN` (Lennar), `DHI` (D.R. Horton), `HD` (Home Depot), `LOW` (Lowe's), `GM` (General Motors), `F` (Ford), `PPG`, `DOW`.
-  * *Interpretación*: Núcleo de la economía industrial tradicional y ciclo residencial estadounidense. Fuertemente correlacionados con la demanda agregada, construcción e inversión en bienes de capital.
+* **Cluster 0 (68 companies) — Heavy Industry, Manufacturing, Construction & Cyclicals**:
+  * *Representative companies*: `CAT` (Caterpillar), `DE` (Deere), `HON` (Honeywell), `ITW` (Illinois Tool Works), `DOV` (Dover), `ETN` (Eaton), `EMR` (Emerson Electric), `LEN` (Lennar), `DHI` (D.R. Horton), `HD` (Home Depot), `LOW` (Lowe's), `GM` (General Motors), `F` (Ford), `PPG`, `DOW`.
+  * *Interpretation*: Core of the traditional U.S. industrial economy and residential housing cycle. Strongly correlated with aggregate demand, construction activity, and capital goods investment.
 
-* **Clúster 1 (53 empresas) — Banca Comercial, Banca de Inversión y Servicios Financieros**:
-  * *Empresas representativas*: `JPM` (JPMorgan Chase), `BAC` (Bank of America), `GS` (Goldman Sachs), `MS` (Morgan Stanley), `WFC` (Wells Fargo), `C` (Citigroup), `BLK` (BlackRock), `BRK-B` (Berkshire Hathaway), `AXP` (American Express), `KKR`, `BX` (Blackstone), `SCHW` (Charles Schwab), `MET` (MetLife).
-  * *Interpretación*: Entidades bancarias, gestoras de activos y aseguradoras multilínea altamente sensibles a la curva de tipos de interés, liquidez interbancaria y condiciones de crédito.
+* **Cluster 1 (53 companies) — Commercial Banking, Investment Banking & Financial Services**:
+  * *Representative companies*: `JPM` (JPMorgan Chase), `BAC` (Bank of America), `GS` (Goldman Sachs), `MS` (Morgan Stanley), `WFC` (Wells Fargo), `C` (Citigroup), `BLK` (BlackRock), `BRK-B` (Berkshire Hathaway), `AXP` (American Express), `KKR`, `BX` (Blackstone), `SCHW` (Charles Schwab), `MET` (MetLife).
+  * *Interpretation*: Banking institutions, asset managers, and multi-line insurers highly sensitive to the interest rate yield curve, interbank liquidity, and credit conditions.
 
-* **Clúster 2 (35 empresas) — Sector Inmobiliario (REITs) e Infraestructura Digital**:
-  * *Empresas representativas*: `PLD` (Prologis - logística), `SPG` (Simon Property - centros comerciales), `BXP` (Boston Properties - oficinas), `EQIX` (Equinix - centros de datos), `DLR` (Digital Realty), `AMT` (American Tower - telecom), `CCI` (Crown Castle), `PSA` (Public Storage), `CBRE`, `SPGI` (S&P Global), `MCO` (Moody's).
-  * *Interpretación*: Fideicomisos de inversión inmobiliaria (REITs) residenciales, logísticos y de infraestructura de telecomunicaciones. Su alta correlación responde a su sensibilidad al coste de capital e ingresos indexados a rentas.
+* **Cluster 2 (35 companies) — Real Estate (REITs) & Digital Infrastructure**:
+  * *Representative companies*: `PLD` (Prologis — logistics), `SPG` (Simon Property — retail malls), `BXP` (Boston Properties — offices), `EQIX` (Equinix — data centers), `DLR` (Digital Realty), `AMT` (American Tower — telecom), `CCI` (Crown Castle), `PSA` (Public Storage), `CBRE`, `SPGI` (S&P Global), `MCO` (Moody's).
+  * *Interpretation*: Residential, logistics, and telecom infrastructure Real Estate Investment Trusts (REITs). Their strong correlation reflects sensitivity to the cost of capital and rent-indexed revenues.
 
-* **Clúster 3 (28 empresas) — Utilities y Suministros Regulados (Electricidad, Gas y Agua)**:
-  * *Empresas representativas*: `NEE` (NextEra Energy), `DUK` (Duke Energy), `SO` (Southern Company), `AEP` (American Electric Power), `SRE` (Sempra), `EXC` (Exelon), `XEL` (Xcel Energy), `ED` (Consolidated Edison), `AWK` (American Water Works), `WEC`.
-  * *Interpretación*: Activos defensivos regulados con flujos de caja estables y alta rentabilidad por dividendo. Covarían estrechamente como sustitutos de renta fija ante variaciones de tasas.
+* **Cluster 3 (28 companies) — Utilities & Regulated Services (Electric, Gas & Water)**:
+  * *Representative companies*: `NEE` (NextEra Energy), `DUK` (Duke Energy), `SO` (Southern Company), `AEP` (American Electric Power), `SRE` (Sempra), `EXC` (Exelon), `XEL` (Xcel Energy), `ED` (Consolidated Edison), `AWK` (American Water Works), `WEC`.
+  * *Interpretation*: Defensive regulated assets with stable cash flows and high dividend yields. They co-move tightly as fixed-income proxies in response to interest rate changes.
 
-* **Clúster 4 (27 empresas) — Semiconductores, Equipos de Fotolitografía y Ciberseguridad**:
-  * *Empresas representativas*: `NVDA` (Nvidia), `AMD`, `QCOM` (Qualcomm), `AVGO` (Broadcom), `TXN` (Texas Instruments), `ADI` (Analog Devices), `AMAT` (Applied Materials), `LRCX` (Lam Research), `KLAC`, `ADBE`, `NOW` (ServiceNow), `PANW` (Palo Alto Networks), `CRWD` (CrowdStrike).
-  * *Interpretación*: El motor del ciclo de hardware tecnológico, inteligencia artificial y software en la nube de alta beta. Muy diferenciado de las grandes plataformas digitales.
+* **Cluster 4 (27 companies) — Semiconductors, Lithography Equipment & Cybersecurity**:
+  * *Representative companies*: `NVDA` (Nvidia), `AMD`, `QCOM` (Qualcomm), `AVGO` (Broadcom), `TXN` (Texas Instruments), `ADI` (Analog Devices), `AMAT` (Applied Materials), `LRCX` (Lam Research), `KLAC`, `ADBE`, `NOW` (ServiceNow), `PANW` (Palo Alto Networks), `CRWD` (CrowdStrike).
+  * *Interpretation*: The engine of the tech hardware cycle, artificial intelligence, and high-beta cloud software—clearly separated from mega-cap digital platforms.
 
-* **Clúster 5 (21 empresas) — Petróleo, Gas y Energía Tradicional (Upstream, Midstream y Refino)**:
-  * *Empresas representativas*: `XOM` (ExxonMobil), `CVX` (Chevron), `COP` (ConocoPhillips), `EOG` (EOG Resources), `SLB` (Schlumberger), `HAL` (Halliburton), `OXY` (Occidental Petroleum), `MPC` (Marathon Petroleum), `PSX` (Phillips 66), `VLO` (Valero), `KMI` (Kinder Morgan), `WMB` (Williams).
-  * *Interpretación*: Productores integrados, exploradores, refinadores y operadores de oleoductos cuya dinámica de retornos está indexada al precio del crudo (WTI/Brent) y márgenes de refino (*crack spreads*).
+* **Cluster 5 (21 companies) — Oil, Gas & Traditional Energy (Upstream, Midstream & Refining)**:
+  * *Representative companies*: `XOM` (ExxonMobil), `CVX` (Chevron), `COP` (ConocoPhillips), `EOG` (EOG Resources), `SLB` (Schlumberger), `HAL` (Halliburton), `OXY` (Occidental Petroleum), `MPC` (Marathon Petroleum), `PSX` (Phillips 66), `VLO` (Valero), `KMI` (Kinder Morgan), `WMB` (Williams).
+  * *Interpretation*: Integrated producers, exploration firms, refiners, and pipeline operators whose return dynamics track crude oil prices (WTI/Brent) and refining margins (*crack spreads*).
 
-* **Clúster 6 (9 empresas) — Ciencias de la Vida, Diagnóstico y Herramientas Analíticas**:
-  * *Empresas representativas*: `TMO` (Thermo Fisher Scientific), `DHR` (Danaher), `A` (Agilent Technologies), `MTD` (Mettler-Toledo), `WAT` (Waters), `IQV` (IQVIA), `RVTY` (Revvity), `CRL` (Charles River Laboratories), `TECH` (Bio-Techne).
-  * *Interpretación*: Empresas de tecnología médica, genómica e instrumentación de laboratorio farmacéutico. El algoritmo las aisló con éxito de las farmacéuticas tradicionales gracias a su dinámica de proveedor B2B de investigación biotecnológica.
+* **Cluster 6 (9 companies) — Life Sciences, Diagnostics & Analytical Instruments**:
+  * *Representative companies*: `TMO` (Thermo Fisher Scientific), `DHR` (Danaher), `A` (Agilent Technologies), `MTD` (Mettler-Toledo), `WAT` (Waters), `IQV` (IQVIA), `RVTY` (Revvity), `CRL` (Charles River Laboratories), `TECH` (Bio-Techne).
+  * *Interpretation*: Medical technology, genomics, and pharmaceutical laboratory instrumentation firms. The algorithm successfully isolated them from traditional pharmaceuticals due to their B2B biotech R&D supplier dynamics.
 
-* **Clúster 7 (9 empresas) — Consumo Básico / Defensivo (Alimentación, Bebidas y Cuidado Personal)**:
-  * *Empresas representativas*: `PG` (Procter & Gamble), `KO` (Coca-Cola), `PEP` (PepsiCo), `MDLZ` (Mondelez), `CL` (Colgate-Palmolive), `KMB` (Kimberly-Clark), `KHC` (Kraft Heinz), `GIS` (General Mills), `MNST` (Monster Beverage).
-  * *Interpretación*: Marcas consolidadas de consumo masivo con poder de fijación de precios (*pricing power*) y baja elasticidad de demanda ante recesiones.
+* **Cluster 7 (9 companies) — Consumer Staples / Defensive (Food, Beverages & Personal Care)**:
+  * *Representative companies*: `PG` (Procter & Gamble), `KO` (Coca-Cola), `PEP` (PepsiCo), `MDLZ` (Mondelez), `CL` (Colgate-Palmolive), `KMB` (Kimberly-Clark), `KHC` (Kraft Heinz), `GIS` (General Mills), `MNST` (Monster Beverage).
+  * *Interpretation*: Established mass-market consumer brands with strong *pricing power* and low demand elasticity during economic recessions.
 
-* **Clúster 8 (6 empresas) — Aerolíneas Comerciales y Líneas de Cruceros**:
-  * *Empresas representativas*: `DAL` (Delta Air Lines), `UAL` (United Airlines), `LUV` (Southwest Airlines), `CCL` (Carnival), `RCL` (Royal Caribbean), `NCLH` (Norwegian Cruise Line).
-  * *Interpretación*: Micro-clúster puro de transporte y turismo masivo altamente correlacionado con el precio del combustible de aviación, aperturas de viajes y confianza del consumidor cíclico.
+* **Cluster 8 (6 companies) — Commercial Airlines & Cruise Lines**:
+  * *Representative companies*: `DAL` (Delta Air Lines), `UAL` (United Airlines), `LUV` (Southwest Airlines), `CCL` (Carnival), `RCL` (Royal Caribbean), `NCLH` (Norwegian Cruise Line).
+  * *Interpretation*: A pure passenger travel and leisure micro-cluster heavily correlated with jet fuel prices, travel demand cycles, and discretionary consumer confidence.
 
-* **Clúster 9 (6 empresas) — Hoteles, Resorts y Casinos (Hospitality & Gaming)**:
-  * *Empresas representativas*: `MAR` (Marriott International), `HLT` (Hilton Worldwide), `HST` (Host Hotels & Resorts), `MGM` (MGM Resorts), `WYNN` (Wynn Resorts), `LVS` (Las Vegas Sands).
-  * *Interpretación*: Industria hotelera de gama alta y casinos. Se diferencia de las aerolíneas al depender de flujos inmobiliarios turísticos y gasto corporativo en conferencias y ocio presencial.
+* **Cluster 9 (6 companies) — Hotels, Resorts & Casinos (Hospitality & Gaming)**:
+  * *Representative companies*: `MAR` (Marriott International), `HLT` (Hilton Worldwide), `HST` (Host Hotels & Resorts), `MGM` (MGM Resorts), `WYNN` (Wynn Resorts), `LVS` (Las Vegas Sands).
+  * *Interpretation*: Upscale hospitality and casino operators. Separated from airlines due to their reliance on hospitality real estate cash flows, corporate conference spending, and in-person leisure.
 
-* **Clúster 10 (5 empresas) — Aeroespacial y Defensa Militar**:
-  * *Empresas representativas*: `LMT` (Lockheed Martin), `NOC` (Northrop Grumman), `GD` (General Dynamics), `LHX` (L3Harris Technologies), `HII` (Huntington Ingalls Industries).
-  * *Interpretación*: Contratistas estratégicos de defensa del gobierno estadounidense. Su comportamiento está desacoplado del ciclo comercial y guiado por presupuestos federales de defensa y tensiones geopolíticas.
+* **Cluster 10 (5 companies) — Aerospace & Defense**:
+  * *Representative companies*: `LMT` (Lockheed Martin), `NOC` (Northrop Grumman), `GD` (General Dynamics), `LHX` (L3Harris Technologies), `HII` (Huntington Ingalls Industries).
+  * *Interpretation*: Strategic U.S. government defense contractors. Their behavior is decoupled from the commercial business cycle and driven by federal defense budgets and geopolitical tensions.
 
-* **Clúster 11 (4 empresas) — Corredurías de Seguros y Consultoría de Riesgos Corporativos**:
-  * *Empresas representativas*: `AON` (Aon plc), `MRSH` (Marsh & McLennan), `AJG` (Arthur J. Gallagher), `BRO` (Brown & Brown).
-  * *Interpretación*: Intermediarios y asesores de riesgo corporativo sin exposición directa a balances de siniestralidad de aseguradoras tradicionales, lo que genera un subgrafo extremadamente denso entre ellos.
+* **Cluster 11 (4 companies) — Insurance Brokerage & Corporate Risk Consulting**:
+  * *Representative companies*: `AON` (Aon plc), `MRSH` (Marsh & McLennan), `AJG` (Arthur J. Gallagher), `BRO` (Brown & Brown).
+  * *Interpretation*: Corporate risk advisors and insurance intermediaries without direct balance-sheet exposure to traditional underwriting claims, resulting in an exceptionally dense subgraph among themselves.
 
-* **Clúster 12 (4 empresas) — Plataformas Digitales y Big Tech (Hiper-Escaladores)**:
-  * *Empresas representativas*: `GOOG` (Alphabet Class C), `GOOGL` (Alphabet Class A), `META` (Meta Platforms), `AMZN` (Amazon).
-  * *Interpretación*: Gigantes de la economía digital sustentados por publicidad online, e-commerce masivo e infraestructura de centros de datos de hiperescala (*AWS / Google Cloud*).
+* **Cluster 12 (4 companies) — Digital Platforms & Big Tech (Hyperscalers)**:
+  * *Representative companies*: `GOOG` (Alphabet Class C), `GOOGL` (Alphabet Class A), `META` (Meta Platforms), `AMZN` (Amazon).
+  * *Interpretation*: Digital economy giants powered by online advertising, mass-scale e-commerce, and hyperscale cloud data center infrastructure (*AWS / Google Cloud*).
 
-* **Clúster 13 (4 empresas) — Cobertura Médica y Seguros de Salud (Managed Care)**:
-  * *Empresas representativas*: `UNH` (UnitedHealth Group), `ELV` (Elevance Health), `HUM` (Humana), `CNC` (Centene).
-  * *Interpretación*: Operadores de seguros médicos privados y programas gubernamentales (Medicare / Medicaid). Su riesgo conjunto responde a ratios de siniestralidad médica (*Medical Loss Ratio - MLR*) y regulaciones sanitarias de EE. UU.
+* **Cluster 13 (4 companies) — Healthcare Coverage & Managed Care**:
+  * *Representative companies*: `UNH` (UnitedHealth Group), `ELV` (Elevance Health), `HUM` (Humana), `CNC` (Centene).
+  * *Interpretation*: Private health insurance operators and government healthcare program administrators (Medicare / Medicaid). Their shared risk reflects *Medical Loss Ratios (MLR)* and U.S. healthcare regulation.
 
 ---
 
-### 2. Árbol de Expansión Mínima (MST)
-Representación de la topología subyacente del mercado eliminando bucles y aristas redundantes:
+### 2. Minimum Spanning Tree (MST)
+Representation of the market's underlying topology after removing cycles and redundant edges:
 
 ![Minimum Spanning Tree](assets/minimum_spanning_tree.png)
 
 ---
 
-### 3. Red de Correlación General ($\rho \ge 0.6$)
-Grafo de fuerza elástica (Fruchterman-Reingold) con 415 nodos y 5.442 aristas significativas:
+### 3. General Correlation Network ($\rho \ge 0.6$)
+Force-directed graph (Fruchterman-Reingold layout) with 415 nodes and 5,442 significant edges:
 
-![Red de Correlación](assets/network_graph_threshold_050.png)
-
----
-
-## Aplicaciones en Finanzas Cuantitativas
-
-1. **Optimización de Carteras (Hierarchical Risk Parity - HRP)**:
-   * Evita la concentración oculta de riesgo. Invertir en múltiples empresas pertenecientes al mismo clúster denso no proporciona diversificación real.
-2. **Estrategias de Arbitraje Estadístico / Pairs Trading**:
-   * Las parejas de activos con mayor probabilidad de cointegración y reversión a la media se encuentran en los clústeres más compactos y con mayor densidad de aristas.
-3. **Detección Temprana de Riesgo Sistémico**:
-   * El seguimiento temporal del MST y de los coeficientes de centralidad permite monitorizar cómo se transmiten los shocks de liquidez o volatilidad a través de los nodos articuladores del grafo.
+![Correlation Network](assets/network_graph_threshold_050.png)
 
 ---
 
-## Estructura del Repositorio
+## Applications in Quantitative Finance
+
+1. **Portfolio Optimization (Hierarchical Risk Parity — HRP)**:
+   * Prevents hidden risk concentration. Investing across multiple stocks belonging to the same dense cluster does not provide genuine diversification.
+2. **Statistical Arbitrage / Pairs Trading Strategies**:
+   * Asset pairs with the highest likelihood of cointegration and mean reversion are typically found inside the most compact, densely connected clusters.
+3. **Early Detection of Systemic Risk**:
+   * Monitoring the MST and centrality coefficients over time makes it possible to track how liquidity or volatility shocks propagate across the graph's bridge nodes.
+
+---
+
+## Repository Structure
 
 ```text
-├── assets/                           # Gráficos de alta resolución exportados
+├── assets/                           # Exported high-resolution figures
 │   ├── correlation_heatmap.png
 │   ├── louvain_clusters.png
 │   ├── minimum_spanning_tree.png
 │   └── network_graph_threshold_050.png
-├── data/                             # Datos intermedios procesados (retornos logarítmicos)
+├── data/                             # Processed intermediate data (log returns)
 │   └── logreturns.csv
-├── raw_data/                         # Datos brutos descargados
+├── raw_data/                         # Raw downloaded data
 │   └── precios_empresas.csv
-├── src/                              # Código fuente modular
-│   ├── download_treat_data.ipynb     # Pipeline ETL: Scraping, descarga y cálculo de retornos
-│   └── correlation_calc.ipynb        # Pipeline Analítico: Grafos, MST y Louvain
-├── requirements.txt                  # Dependencias del proyecto
-└── README.md                         # Documentación técnica
+├── src/                              # Modular source code
+│   ├── download_treat_data.ipynb     # ETL Pipeline: Scraping, downloading & log-return computation
+│   └── correlation_calc.ipynb        # Analytical Pipeline: Graphs, MST & Louvain clustering
+├── requirements.txt                  # Project dependencies
+├── README.md                         # Technical documentation (English)
+└── README.es.md                      # Technical documentation (Spanish)
 ```
 
 ---
 
-## Instalación y Uso
+## Installation & Usage
 
-### 1. Clonar el repositorio
+### 1. Clone the repository
 ```bash
-git clone https://github.com/tu-usuario/sp500-market-topology.git
-cd sp500-market-topology
+git clone https://github.com/hombrefrustrado/market-topology.git
+cd market-topology
 ```
 
-### 2. Crear un entorno virtual e instalar dependencias
+### 2. Create a virtual environment and install dependencies
 ```bash
 python3 -m venv venv
-source venv/bin/activate  # En Linux/Mac
-# venv\Scripts\activate   # En Windows
+source venv/bin/activate  # On Linux/macOS
+# venv\Scripts\activate   # On Windows
 
 pip install -r requirements.txt
 ```
 
-### 3. Ejecución del flujo
-1. Ejecutar [`src/download_treat_data.ipynb`](src/download_treat_data.ipynb) para descargar y preprocesar los precios del S&P 500.
-2. Ejecutar [`src/correlation_calc.ipynb`](src/correlation_calc.ipynb) para generar las matrices, grafos de red y clústeres de Louvain.
+### 3. Run the pipeline
+1. Execute [`src/download_treat_data.ipynb`](src/download_treat_data.ipynb) to download and preprocess S&P 500 historical prices.
+2. Execute [`src/correlation_calc.ipynb`](src/correlation_calc.ipynb) to generate the correlation matrix, network graphs, and Louvain clusters.
 
 ---
 
-## Tecnologías Utilizadas
+## Tech Stack
 
-* **Lenguaje:** Python 3.10+
-* **Datos Financieros:** `yfinance`, `pandas`, `requests`, `lxml`
-* **Computación Numérica:** `numpy`, `scipy`
-* **Teoría de Grafos:** `networkx`
-* **Visualización:** `matplotlib`, `seaborn`
+* **Language:** Python 3.10+
+* **Financial Data:** `yfinance`, `pandas`, `requests`, `lxml`
+* **Numerical Computing:** `numpy`, `scipy`
+* **Graph Theory:** `networkx`
+* **Visualization:** `matplotlib`, `seaborn`
